@@ -10,15 +10,27 @@ Instead, we run an **offline pre-test** on a computer, feeding synthetic test im
 
 Suppose running the program a certain number of times in this pre-test lets us estimate the false rejection probability to a given relative accuracy (for example, within ±10%) across thresholds where that probability is at least one in a million (say, from one in ten down to one in a million). To extend the same relative accuracy and confidence to looser thresholds—where the false rejection probability drops to one in a trillion—**how much must we increase the total number of program runs in this pre-test?**
 
-## Main result
+## What counts as one run?
 
-We model the inspection score as a Gaussian quadratic form. Each query supplies a vector of our choice and returns its exact product with the matrix. A single set of queries must support estimates at every threshold where the exceedance probability is at least the chosen minimum.
+We assume that the difference image of a good part consists of independent standard Gaussian noise after calibration. The program applies the same linear filter to every image. We know the noise model and the scoring rule. The unknown is the filter. We also assume its matrix is real and symmetric, with all eigenvalues in a known fixed positive interval bounded away from zero.
 
-For real symmetric matrices with eigenvalues in a fixed positive interval bounded away from zero, we prove matching worst-case upper and lower bounds up to constant factors. At fixed relative accuracy and confidence, the required number of queries grows with the logarithm of the reciprocal of the minimum probability, capped at the scale of the matrix dimension.
+Write the pixels of a test image as a vector v. One run returns the vector Av. To compute the score, multiply each input pixel by the corresponding output pixel, sum over pixels and divide by two. Keeping the output also lets us feed it back into the program. This second run counts as another query and reveals how much a second pass amplifies the same patterns.
 
-Going from one in a million to one in a trillion **doubles the logarithmic term** because a trillion is a million squared. The theorem gives a scaling law. The exact query count can vary, and the bounds exclude postprocessing time.
+## How much does the pre-test grow?
 
-The draft also examines how prior knowledge of the trace or higher spectral moments affects the query count. Section 7 presents the camera experiment using synthetic images.
+Start at probability one and count how many times you divide by ten to reach the smallest risk of interest. With no supplied moments and at fixed relative accuracy and confidence, the optimal worst-case number of calls grows **in proportion to that count** until it reaches the scale of the image dimension. Going from one in a million to one in a trillion takes that number from six to twelve. This doubles the logarithmic term in the bound. The theorem determines the cost up to constant factors. A particular program may need a different ratio.
+
+There is a ceiling. For an image with n pixels, n runs suffice to recover the filter by turning on one pixel at a time. We count calls only. Computing probabilities from the responses can take additional time.
+
+The guarantee covers all eligible thresholds together. For example, 90% confidence at 10% relative error means that with probability at least 90% over a fresh pre-test, every required estimate lies within 10% of its true value. Once the pre-test is complete, trying another threshold requires no more calls.
+
+## What happened in the experiment?
+
+Section 7 uses a synthetic 64 × 64 image filter. We ran 512 independent pre-tests at each budget and checked six or twelve thresholds. With 1,024 calls, 480 runs passed all six checks but only 400 passed all twelve. With 2,048 calls, 469 passed all twelve. These were the first tested budgets to exceed 90% success on the respective tasks.
+
+Knowing the mean score of good parts changed the result sharply. With only two calls, 505 runs passed all twelve checks when the exact mean was supplied, compared with 25 when it was unknown. The paper explains why knowing the mean can help even when knowing the largest amplification factor does not change the worst-case rate.
+
+These counts describe one filter and a finite set of thresholds. The proofs cover a whole class of filters and a continuum of thresholds, using a different estimation procedure.
 
 ---
 
@@ -36,12 +48,24 @@ The draft also examines how prior knowledge of the trace or higher spectral mome
 
 いま、この事前テストでプログラムをある回数だけ呼び出してデータを集めることで、誤判定の確率が「100万分の1」以上（たとえば10分の1〜100万分の1）となる判定基準については、それぞれの確率を誤差±10%以内といった相対精度で推定できたとします。では、さらに緩い判定基準――誤判定の確率が「1兆分の1」まで下がる基準――についても同じ相対精度と信頼度で確率を推定できるようにするには、**事前テストでプログラムに画像を通す総回数（データ収集の回数）をどれだけ増やす必要があるでしょうか。**
 
-### 主結果
+### 事前テストの1回で何が分かるか
 
-検査の点数をガウス二次形式で表します。計算量の単位は、こちらが選んだベクトルに行列を掛け、その結果を正確に受け取る操作（行列ベクトル積）1回です。一度集めた情報を使って、誤判定の確率が指定した下限以上になるすべての判定基準で、相対誤差を所定の範囲に収めることを目指します。
+この研究では、良品と見本の差は、各画素に独立に加わる標準正規分布のノイズだけだと仮定します。ノイズの分布と採点方法は分かっています。分からないのは、検査フィルターが画像をどう変換するかです。フィルターは毎回同じ線形処理を行い、それを表す行列は実対称で、固有値はあらかじめ分かっている正の範囲に収まるとします。
 
-固有値がゼロから離れた固定の正の区間にある実対称行列について、最悪の場合に必要な行列ベクトル積の回数の上界と下界が、定数倍の範囲で一致することを示しました。相対精度と信頼度を固定すると、必要回数は、推定したい最小確率の逆数の対数に比例して増え、行列の次元と同じ規模で頭打ちになります。
+入力画像の画素を一列に並べたものを v とすると、処理後の画像は Av と書けます。これを受け取るのが行列ベクトル積1回です。入力と出力の同じ位置の画素を掛けて足し合わせ、2で割った値を点数とします。出力画像を保存しておけば、その画像をもう一度プログラムに通して、同じ模様が繰り返しの処理でどれほど強まるかも調べられます。この場合、元の画像は1枚でも、呼び出しは計2回です。
 
-冒頭の例では、1兆は100万の2乗なので、**必要回数を決める対数の項は2倍**になります。これは回数の増え方を示す結果で、実際の回数がちょうど2倍になるという保証はありません。行列ベクトル積を得た後の計算時間は評価に含めていません。
+### 事前テストの回数はどれだけ増えるか
 
-本稿では、トレースや高次のスペクトルモーメントが既知の場合に必要回数がどう変わるかも調べています。第7節では、合成画像を使ったカメラ検査の実験を紹介します。
+事前情報がなく、相対精度と信頼度を固定した場合、最悪の場合に必要な呼び出し回数は、画素数と同じ規模で頭打ちになるまでは、**確率1から出発して、調べたい最小確率に達するまでに10で割る回数**に比例して増えます。100万分の1なら6回、1兆分の1なら12回です。したがって、回数を決める対数の項は2倍になります。定理では必要回数を定数倍の範囲で求めているので、個々の装置での増加率には幅があります。
+
+回数には上限もあります。例えば4,096画素なら、1画素だけを1にして残りを0にした画像を、位置を変えて4,096回入力すれば、各画素が出力全体にどう影響するかが分かります。これで行列全体が判明します。集めた情報から確率を計算する時間は、今回の評価には含みません。
+
+ここで、相対誤差10%と信頼度90%は別の条件です。事前テストを最初からやり直したとき、**対象の判定基準すべてで同時に**推定値が真の値の90〜110%に収まる確率が90%以上、という意味です。一度テストを終えたら、判定基準を変えるたびに画像を入力し直す必要はありません。
+
+### 合成画像を使った実験ではどうなったか
+
+第7節では64×64画素の画像を使い、事前テストを512回繰り返しました。1回の事前テストでプログラムを1,024回呼び出すと、100万分の1までの6通りの基準で成功したのは480試行、1兆分の1までの12通りすべてで成功したのは400試行でした。呼び出しを2,048回に増やすと、12通りでも469試行が成功しました。試した回数の中で成功率が初めて90%を超えたのが、それぞれ1,024回と2,048回です。
+
+良品の平均点がすでに分かっていると、結果は大きく変わります。呼び出しをわずか2回に固定して比べると、12通りすべてで成功したのは、平均点が未知の場合は25試行、正確な平均点を与えた場合は505試行でした。本文では、フィルターの最大増幅率が分かっても最悪時の回数の増え方は変わらない一方で、平均点が分かると回数を減らせる理由を調べます。
+
+実験は特定のフィルターと有限個の判定基準での結果です。理論では、別の推定手順を使い、仮定を満たすすべてのフィルターについて、連続的に変わる判定基準の全範囲で精度を保証します。
