@@ -2,11 +2,11 @@
 
 [English draft (PDF)](paper.pdf) · [日本語版の草稿（PDF）](paper.ja.pdf) · [日本語の解説](#日本語)
 
-A factory camera compares each part with a reference image. If the difference exceeds a threshold, the camera rejects the part. Image noise can push even a good part over that threshold.
+A factory camera photographs a part and subtracts a reference image. An image filter amplifies patterns that might indicate damage, such as a thin line resembling a scratch. The inspection system combines the differences into a score and rejects the part if the score exceeds a cutoff. Occasionally, noise alone makes a good part look scratched.
 
-Suppose we can estimate the probability of a false rejection down to one in a million. The factory wants to evaluate higher thresholds, where as few as one in a trillion good parts may be rejected. **How many more times must we run the inspection filter to estimate these smaller probabilities with the same relative accuracy and confidence?**
+**What can we learn if every part passes?** Suppose we can choose test images and see every pixel of the filtered output. We can compare two noise patterns of equal strength. In one, neighboring pixels brighten together. In the other, light and dark pixels alternate. Even if both images pass, we can measure which pattern the filter amplifies more. Given a model of how noise arises, such measurements let us estimate the distribution of scores. We can then read off the false rejection probability for many cutoffs.
 
-In our synthetic experiment, each test image gives us the entire filtered image. Even when the part passes inspection, the output tells us which noise patterns the filter amplifies. We use that information to estimate the false rejection rate without waiting to observe a rejection.
+**How many filter calls do rarer risks require?** Suppose we already study cutoffs where as few as one good part in a million is rejected. How much must we increase the number of filter calls to cover cutoffs where only one in a trillion is rejected? At each cutoff we want the estimate to be within 10% of the true probability. For a risk of one in a trillion, that means an estimate of 0.9 to 1.1 expected rejections per trillion inspections. This is what 10% relative error means.
 
 ## Main result
 
@@ -26,11 +26,11 @@ The draft also examines how prior knowledge of the trace or higher spectral mome
 
 [日本語版の草稿を読む（PDF）](paper.ja.pdf) · [英語版の草稿（PDF）](paper.pdf)
 
-工場のカメラが部品の画像を見本と比較し、違いが一定の基準を超えると不良品と判定する検査を考えます。良品でも、撮影時のノイズによって基準を超え、誤ってはじかれることがあります。
+工場でカメラを使って部品を検査するとします。まず、撮影した画像から見本の画像を引きます。次に、傷のように見える細い線などを強調する処理を施します。この処理を「フィルター」と呼びます。強調された違いを点数にまとめ、点数が判定基準を超えた部品を不良品とします。良品でも、撮影時のノイズがたまたま傷のように見えると、誤ってはじかれます。
 
-いま、良品を誤ってはじく確率が100万分の1程度までなら、その確率を推定できるとします。工場では、判定基準を緩めた場合に、誤判定がどこまで減るかを調べたいと考えています。**誤判定の確率が1兆分の1程度になる場合まで、同じ相対精度と信頼度で推定するには、検査フィルターを何回余分に使う必要があるでしょうか。**
+**誤判定が一度も起きなくても、何が分かるか。** ここでは、こちらで作った試験画像をフィルターに入力し、処理後の画像を全画素について読み取れるとします。例えば、同じ強さのノイズでも、隣り合う画素が一緒に明るくなる場合と、明暗が交互に並ぶ場合とで、どちらが強調されるかを調べられます。どちらの点数も判定基準を下回っていても、この違いは測れます。ノイズの発生の仕方が分かっていれば、こうした測定から点数の分布を推定し、判定基準を変えたときの誤判定率を計算できます。
 
-本稿の実験では、試験画像を検査フィルターに通すたびに、処理後の画像全体を取得できます。検査に合格した画像からも、フィルターがどんなノイズを強調するかが分かります。この情報を使えば、実際に誤判定が起きるのを待たずに、その確率を推定できます。
+**どれだけ測定を増やす必要があるか。** いま、誤判定率が100万分の1になる基準まで調べているとします。工場が基準を緩め、1兆分の1になるところまで調べたいとき、フィルターの使用回数はどれだけ増えるでしょうか。どの基準でも、推定値のずれは真の確率の10%以内に抑えたいとします。例えば真の確率が1兆分の1なら、1兆回あたりの予想件数を0.9件から1.1件の間に収めます。これが相対誤差10%の意味です。
 
 ### 主結果
 
