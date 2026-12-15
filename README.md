@@ -2,11 +2,13 @@
 
 [English draft (PDF)](paper.pdf) · [日本語版の草稿（PDF）](paper.ja.pdf) · [日本語の解説](#日本語)
 
-A factory camera photographs a part and subtracts a reference image. An image filter amplifies patterns that might indicate damage, such as a thin line resembling a scratch. The inspection system combines the differences into a score and rejects the part if the score exceeds a cutoff. Occasionally, noise alone makes a good part look scratched.
+Consider a factory inspection where a camera photographs a part and forms a difference image against a reference template. Inside the system, an **image-processing program (inspection filter)** enhances features such as local brightness differences and summarizes the processed image into a single score. During routine inspection, each part is scored once: if the score exceeds a threshold, the part is rejected as defective; otherwise it passes. Even for a good part, camera noise can push the score over the threshold and trigger a false rejection.
 
-**What can we learn if every part passes?** Suppose we can choose test images and see every pixel of the filtered output. We can compare two noise patterns of equal strength. In one, neighboring pixels brighten together. In the other, light and dark pixels alternate. Even if both images pass, we can measure which pattern the filter amplifies more. Given a model of how noise arises, such measurements let us estimate the distribution of scores. We can then read off the false rejection probability for many cutoffs.
+Before operating the line, deciding where to set the threshold requires estimating how often good parts would be falsely rejected at each candidate threshold. Counting pass/fail outcomes directly would require millions of trials before rare false rejections even appeared.
 
-**How many filter calls do rarer risks require?** Suppose we already study cutoffs where as few as one good part in a million is rejected. How much must we increase the number of filter calls to cover cutoffs where only one in a trillion is rejected? At each cutoff we want the estimate to be within 10% of the true probability. For a risk of one in a trillion, that means an estimate of 0.9 to 1.1 expected rejections per trillion inspections. This is what 10% relative error means.
+Instead, we run an **offline pre-test** on a computer, feeding synthetic test images (such as random noise images) into the inspection program to probe how it behaves. Even without access to the program's internal formula, each run on a single input image returns not just pass or fail, but the **entire processed image (every pixel value)**. From these data, even test images with low, passing scores reveal which noise patterns the filter tends to amplify, letting us model how scores vary and estimate the false rejection probability across thresholds without waiting for a single false rejection to occur.
+
+Suppose running the program a certain number of times in this pre-test lets us estimate the false rejection probability to a given relative accuracy (for example, within ±10%) across thresholds where that probability is at least one in a million (say, from one in ten down to one in a million). To extend the same relative accuracy and confidence to looser thresholds—where the false rejection probability drops to one in a trillion—**how much must we increase the total number of program runs in this pre-test?**
 
 ## Main result
 
@@ -26,11 +28,13 @@ The draft also examines how prior knowledge of the trace or higher spectral mome
 
 [日本語版の草稿を読む（PDF）](paper.ja.pdf) · [英語版の草稿（PDF）](paper.pdf)
 
-工場でカメラを使って部品を検査するとします。まず、撮影した画像から見本の画像を引きます。次に、傷のように見える細い線などを強調する処理を施します。この処理を「フィルター」と呼びます。強調された違いを点数にまとめ、点数が判定基準を超えた部品を不良品とします。良品でも、撮影時のノイズがたまたま傷のように見えると、誤ってはじかれます。
+工場のカメラで部品を撮影し、見本との「差の画像」を作る検査を考えます。装置の中では、この画像を**画像処理プログラム（検査フィルター）**に通して明暗差などを強調し、処理後の画像から違いの大きさを1つの「点数」として計算します。本番の検査では、部品1個につき1回だけこの点数を出し、判定基準を超えれば不合格（不良品）、以下なら合格（良品）とします。ただし良品でも、撮影時のノイズで点数が基準を超え、誤ってはじかれることがあります。
 
-**誤判定が一度も起きなくても、何が分かるか。** ここでは、こちらで作った試験画像をフィルターに入力し、処理後の画像を全画素について読み取れるとします。例えば、同じ強さのノイズでも、隣り合う画素が一緒に明るくなる場合と、明暗が交互に並ぶ場合とで、どちらが強調されるかを調べられます。どちらの点数も判定基準を下回っていても、この違いは測れます。ノイズの発生の仕方が分かっていれば、こうした測定から点数の分布を推定し、判定基準を変えたときの誤判定率を計算できます。
+工場を動かす前に「判定基準を何点に設定するか」を決めるには、基準ごとに良品がどれくらいの確率で誤ってはじかれるかを事前に見積もっておく必要があります。もし部品を何個も流して「不合格になった回数」だけを数えて確率を調べようとすると、まれな誤判定が実際に起きるまで何百万回も試さなければなりません。
 
-**どれだけ測定を増やす必要があるか。** いま、誤判定率が100万分の1になる基準まで調べているとします。工場が基準を緩め、1兆分の1になるところまで調べたいとき、フィルターの使用回数はどれだけ増えるでしょうか。どの基準でも、推定値のずれは真の確率の10%以内に抑えたいとします。例えば真の確率が1兆分の1なら、1兆回あたりの予想件数を0.9件から1.1件の間に収めます。これが相対誤差10%の意味です。
+そこで、事前にパソコン上でテスト用の画像（ランダムなノイズ画像など）をこの検査プログラムに何通りも入力し、プログラムのクセを調べる**事前テスト**を行います。プログラム内部の数式が直接分からなくても、画像を1枚入力するたびに、合否だけでなく**処理後の画像全体（全画素の値）**を受け取れます。そのデータを集めれば、合格レベルの低い点数しか出ないテスト画像からでも「どんなノイズが強調されやすいか」が分かるため、点数のばらつき方を計算して、誤判定が一度も起きなくても各基準での誤判定確率を推定できます。
+
+いま、この事前テストでプログラムをある回数だけ呼び出してデータを集めることで、誤判定の確率が「100万分の1」以上（たとえば10分の1〜100万分の1）となる判定基準については、それぞれの確率を誤差±10%以内といった相対精度で推定できたとします。では、さらに緩い判定基準――誤判定の確率が「1兆分の1」まで下がる基準――についても同じ相対精度と信頼度で確率を推定できるようにするには、**事前テストでプログラムに画像を通す総回数（データ収集の回数）をどれだけ増やす必要があるでしょうか。**
 
 ### 主結果
 
