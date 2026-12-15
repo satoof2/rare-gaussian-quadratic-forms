@@ -16,6 +16,14 @@ We assume that the difference image of a good part consists of independent stand
 
 Write the pixels of a test image as a vector v. One run returns the vector Av. To compute the score, multiply each input pixel by the corresponding output pixel, sum over pixels and divide by two. Keeping the output also lets us feed it back into the program. This second run counts as another query and reveals how much a second pass amplifies the same patterns.
 
+## How can we estimate a risk without observing a rejection?
+
+Imagine a filter that simply multiplies every pixel by the same gain. One nonzero image reveals that gain by comparing input and output. For a good part the score is half the gain times a sum of independent squared standard normals. Once we know the gain, the chi-square distribution gives the risk at any cutoff.
+
+A general symmetric filter amplifies different image patterns by different amounts. We can rotate coordinates to patterns that the filter scales individually. Standard Gaussian noise keeps its distribution under that rotation. The score is therefore half a sum of independent squared standard normals, each weighted by its own gain. These gains are the eigenvalues.
+
+Summing input–output products across pixels gives us a way to estimate the sum of the gains. Summing squared output pixels lets us estimate the sum of squared gains. Even low-scoring images contribute to both measurements. How many such summaries do we need, and how accurately must we measure them to recover small risks? Section 1 explains why the pixel count drops out of the leading cost calculation.
+
 ## How much does the pre-test grow?
 
 Start at probability one and count how many times you divide by ten to reach the smallest risk of interest. With no supplied moments and at fixed relative accuracy and confidence, the optimal worst-case number of calls grows **in proportion to that count** until it reaches the scale of the image dimension. Going from one in a million to one in a trillion takes that number from six to twelve. This doubles the logarithmic term in the bound. The theorem determines the cost up to constant factors. A particular program may need a different ratio.
@@ -53,6 +61,14 @@ These counts describe one filter and a finite set of thresholds. The proofs cove
 この研究では、良品と見本の差は、各画素に独立に加わる標準正規分布のノイズだけだと仮定します。ノイズの分布と採点方法は分かっています。分からないのは、検査フィルターが画像をどう変換するかです。フィルターは毎回同じ線形処理を行い、それを表す行列は実対称で、固有値はあらかじめ分かっている正の範囲に収まるとします。
 
 入力画像の画素を一列に並べたものを v とすると、処理後の画像は Av と書けます。これを受け取るのが行列ベクトル積1回です。入力と出力の同じ位置の画素を掛けて足し合わせ、2で割った値を点数とします。出力画像を保存しておけば、その画像をもう一度プログラムに通して、同じ模様が繰り返しの処理でどれほど強まるかも調べられます。この場合、元の画像は1枚でも、呼び出しは計2回です。
+
+### なぜ誤判定を一度も観測せずに確率を推定できるのか
+
+例えば、フィルターがすべての画素の値を同じ倍率で増幅するだけなら、0でない試験画像を1枚通せば、入力と出力の比から倍率が分かります。良品の点数は、独立な標準正規変数の二乗和にその倍率の半分を掛けた値です。倍率さえ分かれば、カイ二乗分布を使って、どんな判定基準でも誤判定率を計算できます。
+
+一般のフィルターでは、画像の模様によって増幅率が違います。ここで効くのが、標準ガウスノイズは座標軸を回転しても分布が変わらないという性質です。フィルターが各模様を個別に増幅するように座標軸を選び直すと、点数は、独立な標準正規変数の二乗にそれぞれの増幅率を掛けて足し、2で割った値になります。この増幅率が行列の固有値です。
+
+事前テストでは、入力と出力の積を全画素で足した値や、出力の二乗を全画素で足した値から、増幅率の総和や二乗和を推定できます。点数が低い画像もこの測定に使えます。では、個々の増幅率が分からないまま、こうした集計値を何種類、どれだけ正確に測れば、まれな誤判定まで推定できるのでしょうか。本文の第1節では、画素数が必要回数の式から消える仕組みを説明します。
 
 ### 事前テストの回数はどれだけ増えるか
 
